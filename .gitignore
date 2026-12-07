@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+lid_voxlingua/
+audio_datasets/
+ckpt/
+model/
+*.wav
+*.bin
