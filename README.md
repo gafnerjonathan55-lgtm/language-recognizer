@@ -68,7 +68,7 @@
 | שכבת הסיווג | 5 מחלקות |
 | אורך קטע | 5 שניות, 16kHz |
 | Epochs | 4 |
-| Learning rate | 5e-5 עם warmup של 10% |
+| Learning rate | 5e-5 עם warmup של 10% (`warmup_steps=0.1`) |
 | Batch | 4 × gradient accumulation 4 = 16 |
 | מקודד הפיצ'רים (CNN) | מוקפא |
 | חומרה | Colab, T4 GPU, fp16 |

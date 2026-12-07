@@ -127,7 +127,7 @@ def train_and_save(save_dir: str, force: bool = False, epochs: int = 4):
     args = TrainingArguments(
         output_dir=ckpt_dir, per_device_train_batch_size=4, per_device_eval_batch_size=8,
         gradient_accumulation_steps=GRAD_ACCUM, learning_rate=5e-5, num_train_epochs=epochs,
-        warmup_ratio=0.1, eval_strategy="epoch", save_strategy="epoch", save_total_limit=1,
+        warmup_steps=0.1,           eval_strategy="epoch", save_strategy="epoch", save_total_limit=1,
         load_best_model_at_end=True, metric_for_best_model="accuracy",
         fp16=torch.cuda.is_available(), logging_steps=10, report_to="none",
         remove_unused_columns=False, dataloader_num_workers=2)
