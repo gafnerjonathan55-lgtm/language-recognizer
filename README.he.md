@@ -98,6 +98,14 @@
 דיוק לפי epoch: ‏87.5% → 99.6% → 99.5% → 99.6%.
 הטעויות היחידות היו בין **עברית וערבית** (3 קטעים מתוך 300) – הגיוני, כי אלה שתי שפות שמיות עם צלילים דומים.
 
+</div>
+
+![Version 1 confusion matrix](docs/images/v1_confusion_matrix.png)
+
+![Version 1 training curves](docs/images/v1_training_curves.png)
+
+<div dir="rtl">
+
 **אבל:** בהקלטות מהמיקרופון הזיהוי היה הרבה פחות טוב, כי ההקלטות האלה שונות מאוד מ-FLEURS. זו הסיבה לגרסה 2.
 
 ### גרסה 2 – עם augmentation של מיקרופון

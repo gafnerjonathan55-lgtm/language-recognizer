@@ -97,6 +97,10 @@ This is **transfer learning**: XLS-R already learned general speech features fro
 Accuracy per epoch: 87.5% → 99.6% → 99.5% → 99.6%.
 The only mistakes were between **Hebrew and Arabic** (3 clips out of 300), which makes sense: both are Semitic languages with similar sounds.
 
+![Version 1 confusion matrix](docs/images/v1_confusion_matrix.png)
+
+![Version 1 training loss and validation accuracy](docs/images/v1_training_curves.png)
+
 **But** on live microphone recordings the results were much worse, because those recordings are very different from FLEURS. That is why version 2 was made.
 
 ### Version 2 – with microphone augmentation
