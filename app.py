@@ -1,4 +1,4 @@
-"""Gradio demo: record or upload speech and see which language it is.
+"""Gradio demo: record or upload speech and our fine-tuned model says which language it is.
 
 Run in Colab (from the notebook) or locally:
     python app.py --model-dir /path/to/model --share
@@ -21,14 +21,14 @@ def build_demo(recognizer: LanguageRecognizer) -> gr.Blocks:
         if res is None:
             return "### Too quiet or too short – try again (5-10 seconds works best)", None, ""
         label = res["label"]
-        headline = f"## {FLAGS[label]} {label} — {res['probs'][label]:.0%}"
-        details = [f"**VoxLingua107 (top of 107 languages):** {res['top_all'][0]} ({res['top_all'][1]:.0%})"]
-        vox = res["voxlingua"]
-        details.append(f"**VoxLingua107 (5 languages):** {max(vox, key=vox.get)} ({max(vox.values()):.0%})")
-        if res["finetuned"]:
-            ft = res["finetuned"]
-            details.append(f"**Our fine-tuned model:** {max(ft, key=ft.get)} ({max(ft.values()):.0%})")
-        details.append(f"**Length analysed:** {res['seconds']} s")
+        headline = (f"## {FLAGS[label]} {label} — {res['probs'][label]:.0%}\n"
+                    "Answer from **our fine-tuned wav2vec2 model**")
+        details = [f"**Length analysed:** {res['seconds']} s in {res['windows']} window(s) of up to 5 s"]
+        if res["voxlingua"]:
+            vox = res["voxlingua"]
+            details.append(f"*For comparison only, pretrained VoxLingua107:* {max(vox, key=vox.get)} "
+                           f"({max(vox.values()):.0%}); top of all 107 languages: "
+                           f"{res['top_all'][0]} ({res['top_all'][1]:.0%})")
         return headline, res["probs"], "  \n".join(details)
 
     with gr.Blocks(title="Language Recognizer") as demo:
@@ -49,7 +49,9 @@ def build_demo(recognizer: LanguageRecognizer) -> gr.Blocks:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model-dir", default=None, help="folder with the fine-tuned model (optional)")
+    ap.add_argument("--model-dir", required=True, help="folder with the fine-tuned model")
+    ap.add_argument("--no-compare", action="store_true", help="don't load the VoxLingua107 comparison model")
     ap.add_argument("--share", action="store_true", help="create a public gradio.live link")
     a = ap.parse_args()
-    build_demo(LanguageRecognizer(a.model_dir, lid_savedir="lid_voxlingua")).launch(share=a.share)
+    build_demo(LanguageRecognizer(a.model_dir, compare=not a.no_compare,
+                                  lid_savedir="lid_voxlingua")).launch(share=a.share)
