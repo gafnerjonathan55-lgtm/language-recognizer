@@ -1,90 +1,91 @@
-<div dir="rtl">
+# 🎤 Language Recognizer – Spoken Language Identification
 
-# 🎤 Language Recognizer – זיהוי שפה מדוברת
+[עברית](README.he.md) · [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/gafnerjonathan55-lgtm/language-recognizer/blob/main/notebooks/languageRecognizer.ipynb)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/gafnerjonathan55-lgtm/language-recognizer/blob/main/notebooks/languageRecognizer.ipynb)
+Record a few seconds of speech (or upload a file) and a **wav2vec2 model that I fine-tuned** tells you which language it is:
 
-מערכת שמקשיבה לקטע דיבור (מהמיקרופון או מקובץ) ומזהה באיזו שפה מדברים.
-המערכת מזהה 5 שפות: **אנגלית, ערבית, עברית, ספרדית וסינית (מנדרינית)**.
-
----
-
-## תוכן עניינים
-1. [מה הפרויקט עושה](#מה-הפרויקט-עושה)
-2. [איך זה עובד](#איך-זה-עובד)
-3. [הנתונים](#הנתונים)
-4. [המודל והאימון](#המודל-והאימון)
-5. [תוצאות](#תוצאות)
-6. [הרצה ב-Google Colab](#הרצה-ב-google-colab)
-7. [הדמו](#הדמו)
-8. [מבנה הקבצים](#מבנה-הקבצים)
-9. [קשיים ופתרונות](#קשיים-ופתרונות)
-10. [מגבלות ורעיונות להמשך](#מגבלות-ורעיונות-להמשך)
+| 🇬🇧 English | 🇪🇬 Arabic | 🇮🇱 Hebrew | 🇪🇸 Spanish | 🇨🇳 Mandarin |
+|---|---|---|---|---|
 
 ---
 
-## מה הפרויקט עושה
+## Table of contents
+1. [What the project does](#what-the-project-does)
+2. [How it works](#how-it-works)
+3. [Dataset](#dataset)
+4. [Model and training](#model-and-training)
+5. [Results](#results)
+6. [Run it in Google Colab](#run-it-in-google-colab)
+7. [Demo](#demo)
+8. [Project structure](#project-structure)
+9. [Problems and solutions](#problems-and-solutions)
+10. [Limitations and future work](#limitations-and-future-work)
+11. [Credits](#credits)
 
-- מקליטים 5–10 שניות דיבור (או מעלים קובץ שמע).
-- המערכת מחזירה את השפה שזוהתה ואת **ההסתברות לכל אחת מ-5 השפות**.
-- בנוסף מוצג מה כל אחד משני המודלים חשב בנפרד, וגם מה השפה הסבירה ביותר מתוך 107 שפות.
+---
 
-## איך זה עובד
+## What the project does
 
-</div>
+- You record 5–10 seconds of speech or upload an audio file.
+- The fine-tuned model returns the detected language and **the probability for each of the 5 languages**.
+- For comparison only, the app also shows what a ready-made pretrained model (VoxLingua107) thinks. It never changes the answer.
+
+## How it works
 
 ```
-🎤 recording ──► cleanup ──┬──► VoxLingua107 (pretrained, 107 languages) ──► 5-language probabilities ─┐
- (mic / file)   trim       │                                                                          ├─► average ──► answer
-                normalise  └──► our fine-tuned wav2vec2 XLS-R (5-sec windows, averaged) ─────────────┘
+🎤 recording ──► cleanup ──► our fine-tuned wav2vec2 XLS-R ──► 5 probabilities ──► ANSWER
+ (mic / file)   trim        (5-sec windows, averaged)
+                normalise
+                    └─────► VoxLingua107 (pretrained) ──► shown next to the answer, for comparison only
 ```
 
-<div dir="rtl">
+1. **Cleanup** – trim silence at the start and end, remove the microphone's DC offset, normalise the volume.
+2. **Our model** (wav2vec2 XLS-R 300M, fine-tuned in this project): the recording is cut into 5-second windows with 50% overlap and the probabilities are averaged. **This is the answer.**
+3. **Comparison (optional)** – the pretrained SpeechBrain VoxLingua107 model runs on the same audio and is shown under the answer, to see whether the two agree. Turn it off with `COMPARE_VOXLINGUA = False` in `src/config.py`.
 
-1. **ניקוי ההקלטה** – חיתוך שקט בהתחלה ובסוף, הסרת הטיית DC של המיקרופון ונרמול עוצמה.
-2. **מודל 1 – VoxLingua107** (SpeechBrain, ECAPA-TDNN): מודל מוכן שאומן על 107 שפות מסרטוני YouTube, ולכן הוא רגיל לרעש ולמיקרופונים שונים. לוקחים ממנו רק את 5 השפות שלנו ומנרמלים.
-3. **מודל 2 – המודל שאימנו** (wav2vec2 XLS-R 300M): ההקלטה נחתכת לחלונות של 5 שניות עם חפיפה של 50%, וממוצעים את התוצאות.
-4. **שילוב** – ממוצע של שני המודלים (משקל 50%/50%, אפשר לשנות ב-`W_LID` בקובץ `src/config.py`).
+## Dataset
 
-## הנתונים
+**[Google FLEURS](https://huggingface.co/datasets/google/fleurs)** – read sentences in 102 languages by many different speakers.
 
-**[Google FLEURS](https://huggingface.co/datasets/google/fleurs)** – משפטים מוקראים ב-102 שפות, ע"י דוברים שונים.
-
-| שפה | קוד ב-FLEURS | אימון | ולידציה |
+| Language | FLEURS config | Train | Validation |
 |---|---|---|---|
 | English | `en_us` | 800 | 150 |
-| Arabic | `ar_eg` | 800 | 150 |
+| Arabic (Egyptian) | `ar_eg` | 800 | 150 |
 | Hebrew | `he_il` | 800 | 150 |
-| Spanish | `es_419` | 800 | 150 |
+| Spanish (Latin America) | `es_419` | 800 | 150 |
 | Mandarin | `cmn_hans_cn` | 800 | 150 |
+| **Total** | | **4,000** | **750** |
 
-סה"כ: **4,000** קטעים לאימון ו-**750** לולידציה (אותו מספר מכל שפה, כדי שלא תהיה הטיה). בדיקה נוספת נעשית על חלק ה-`test` של FLEURS, שהמודל לא ראה בכלל.
+The same number of clips per language, so the model isn't biased toward one language.
+An extra test uses FLEURS' `test` split, which the model never saw.
 
-## המודל והאימון
+## Model and training
 
-| פרמטר | ערך |
+| Setting | Value |
 |---|---|
-| מודל בסיס | `facebook/wav2vec2-xls-r-300m` (מאומן מראש על 128 שפות) |
-| שכבת הסיווג | 5 מחלקות |
-| אורך קטע | 5 שניות, 16kHz |
+| Base model | [`facebook/wav2vec2-xls-r-300m`](https://huggingface.co/facebook/wav2vec2-xls-r-300m) (pretrained on 128 languages) |
+| Classification head | 5 classes |
+| Clip length | 5 seconds, 16 kHz |
 | Epochs | 4 |
-| Learning rate | 5e-5 עם warmup של 10% (`warmup_steps=0.1`) |
+| Learning rate | 5e-5 with 10% warmup |
 | Batch | 4 × gradient accumulation 4 = 16 |
-| מקודד הפיצ'רים (CNN) | מוקפא |
-| חומרה | Colab, T4 GPU, fp16 |
+| CNN feature encoder | frozen |
+| Hardware | Colab T4 GPU, fp16 |
 
-**Augmentation שמדמה מיקרופון** (`src/train.py` → `mic_augment`): הקלטות FLEURS נקיות מאוד, ובהקלטה ממיקרופון של מחשב המודל נכשל. לכן בזמן האימון כל קטע עובר אקראית:
-- שינוי מהירות (±10%)
-- סינון תדרים כמו במיקרופון זול (Band-pass)
-- הד של חדר
-- רעש רקע (SNR בין 5 ל-30 dB)
-- שינוי עוצמה
+This is **transfer learning**: XLS-R already learned general speech features from a huge amount of unlabeled audio, so 800 labeled clips per language are enough to teach it our 5 languages.
 
-## תוצאות
+**Microphone augmentation** (`src/train.py` → `mic_augment`). FLEURS recordings are very clean, and the first model did poorly on laptop-microphone recordings. So during training every clip randomly gets:
+- speed change (±10%)
+- a band-pass filter like a cheap microphone
+- room echo
+- background noise (SNR 5–30 dB)
+- a volume change
 
-### גרסה 1 – בלי augmentation של מיקרופון (ולידציה של FLEURS)
+## Results
 
-| שפה | Precision | Recall | F1 |
+### Version 1 – without microphone augmentation (FLEURS validation set)
+
+| Language | Precision | Recall | F1 |
 |---|---|---|---|
 | English | 1.000 | 1.000 | 1.000 |
 | Arabic | 0.987 | 0.993 | 0.990 |
@@ -93,57 +94,50 @@
 | Mandarin | 1.000 | 1.000 | 1.000 |
 | **Accuracy** | | | **99.6%** |
 
-דיוק לפי epoch: ‏87.5% → 99.6% → 99.5% → 99.6%.
-הטעויות היחידות היו בין **עברית וערבית** (3 קטעים מתוך 300) – הגיוני, כי אלה שתי שפות שמיות עם צלילים דומים.
+Accuracy per epoch: 87.5% → 99.6% → 99.5% → 99.6%.
+The only mistakes were between **Hebrew and Arabic** (3 clips out of 300), which makes sense: both are Semitic languages with similar sounds.
 
-**אבל:** בהקלטות מהמיקרופון הזיהוי היה הרבה פחות טוב, כי ההקלטות האלה שונות מאוד מ-FLEURS. זו הסיבה לגרסה 2.
+**But** on live microphone recordings the results were much worse, because those recordings are very different from FLEURS. That is why version 2 was made.
 
-### גרסה 2 – עם augmentation של מיקרופון + שילוב שני מודלים
+### Version 2 – with microphone augmentation
 
-אחרי ההרצה, תא 4 ותא 5 במחברת שומרים את הגרפים ב-Drive (`confusion_matrix.png`, `training_curves.png`). תא 7 בודק את המערכת על קטעים שהמודל לא ראה, גם נקיים וגם עם "מיקרופון מדומה".
+Cells 4 and 5 of the notebook save the graphs to Drive (`confusion_matrix.png`, `training_curves.png`). Cell 7 tests **our model** on unseen clips, clean and with a simulated microphone.
 
 <!-- After running: put the two images in docs/images/ and fill in the numbers below -->
-| בדיקה | דיוק |
+| Test | Accuracy |
 |---|---|
-| ולידציה (FLEURS) | _ימולא אחרי ההרצה_ |
-| Test נקי (תא 7) | _ימולא אחרי ההרצה_ |
-| Test עם מיקרופון מדומה (תא 7) | _ימולא אחרי ההרצה_ |
+| Validation (FLEURS) | _to fill in after running_ |
+| Clean test (cell 7) | _to fill in after running_ |
+| Simulated-microphone test (cell 7) | _to fill in after running_ |
 
-## הרצה ב-Google Colab
+## Run it in Google Colab
 
-1. לוחצים על הכפתור **Open in Colab** למעלה.
+1. Click **Open in Colab** at the top.
 2. **Runtime → Change runtime type → T4 GPU**.
-3. **Runtime → Run all**, ומאשרים גישה ל-Google Drive.
-4. בהרצה הראשונה המודל מתאמן (בערך 30–60 דקות) ונשמר ב-`MyDrive/lang_id_v2`. בהרצות הבאות האימון מדולג.
-5. בסוף מופיע קישור לדמו.
+3. **Runtime → Run all**, and allow access to Google Drive.
+4. The first run trains the model (about 30–60 minutes) and saves it to `MyDrive/lang_id_v2`. Later runs skip training.
+5. At the end a link to the demo appears.
 
-> אם החיבור ל-Colab נופל באמצע האימון – פשוט מריצים שוב. האימון ממשיך מה-checkpoint האחרון.
+> If Colab disconnects during training, just run again: training resumes from the last checkpoint.
 
-**הרצה מקומית** (צריך מודל שכבר אומן):
-
-</div>
+**Run locally** (needs an already-trained model):
 
 ```bash
 pip install -r requirements.txt
 python app.py --model-dir path/to/lang_id_v2/model --share
+# add --no-compare to skip the VoxLingua107 comparison
 ```
 
-<div dir="rtl">
+## Demo
 
-בלי `--model-dir` הדמו עובד רק עם VoxLingua107.
+A **Gradio** web app (`app.py`):
+- record from the microphone or upload a file
+- the detected language in large text, with the confidence
+- a bar chart with the probability of every language
+- below it, for comparison only, the pretrained VoxLingua107 model's guess
+- `share=True` creates a public `gradio.live` link that also works on a phone, for 72 hours
 
-## הדמו
-
-אפליקציית **Gradio** (`app.py`):
-- כפתור הקלטה מהמיקרופון או העלאת קובץ.
-- השפה שזוהתה בגדול, עם אחוז הביטחון.
-- גרף עמודות עם ההסתברות לכל שפה.
-- מה כל מודל חשב בנפרד.
-- עם `share=True` נוצר קישור ציבורי (`gradio.live`) שעובד גם מהטלפון, למשך 72 שעות.
-
-## מבנה הקבצים
-
-</div>
+## Project structure
 
 ```
 language-recognizer/
@@ -152,38 +146,35 @@ language-recognizer/
 ├── src/
 │   ├── config.py                  # languages, sample rate, model names, settings
 │   ├── train.py                   # data download, mic augmentation, fine-tuning
-│   ├── predict.py                 # LanguageRecognizer: cleanup + 2 models + combining
+│   ├── predict.py                 # LanguageRecognizer: cleanup + our model (+ optional comparison)
 │   └── plots.py                   # metrics, confusion matrix, training graphs
 ├── app.py                         # Gradio demo
 ├── requirements.txt
-└── README.md
+├── README.md                      # English
+└── README.he.md                   # Hebrew
 ```
 
-<div dir="rtl">
+## Problems and solutions
 
-## קשיים ופתרונות
-
-| בעיה | פתרון |
+| Problem | Solution |
 |---|---|
-| 99.6% על הולידציה, אבל זיהוי גרוע מהמיקרופון | ההקלטות ב-FLEURS נקיות. הוספנו augmentation שמדמה מיקרופון, ושילבנו מודל שאומן על הקלטות מגוונות (VoxLingua107) |
-| המודל הסתכל רק על 5 השניות הראשונות | חלונות של 5 שניות לאורך כל ההקלטה, וממוצע ביניהם |
-| הקלטות שקטות מדי או עם הטיית DC | חיתוך שקט, הסרת DC ונרמול עוצמה לפני הזיהוי |
-| ה-Train loss נראה גבוה מה-Validation loss בגרף | הנקודות של ממוצע ה-epoch הוצבו בסוף ה-epoch. הוחלפו בקו מוחלק לאורך האימון |
-| Colab מתנתק באמצע האימון | שמירת checkpoints ב-Drive והמשך אוטומטי |
-| בלבול בין עברית לערבית | שפות קרובות. השילוב עם מודל נוסף עוזר |
+| 99.6% on validation, but poor results from the microphone | FLEURS is clean audio, so microphone-like augmentation was added in training (version 2) |
+| The model only looked at the first 5 seconds | 5-second windows across the whole recording, averaged |
+| Recordings too quiet or with a DC offset | Trim silence, remove DC offset and normalise before predicting |
+| Train loss looked higher than validation loss in the graph | The per-epoch averages were plotted at the end of each epoch; replaced with a smoothed line over the whole training |
+| Colab disconnects during training | Checkpoints saved to Drive, training resumes automatically |
+| Hebrew and Arabic get confused | Closely related languages; more data from both would help |
 
-## מגבלות ורעיונות להמשך
+## Limitations and future work
 
-- רק 5 שפות. אפשר להוסיף שפות ב-`LANGS` בקובץ `src/config.py` ולאמן מחדש.
-- FLEURS הוא דיבור מוקרא. דיבור חופשי, סלנג ומבטאים חזקים קשים יותר. אפשר להוסיף נתונים כמו Common Voice.
-- קטעים קצרים משתי שניות פחות אמינים.
-- אפשר לזהות כמה שפות באותה הקלטה (מעבר בין שפות).
+- Only 5 languages. Add more in `LANGS` in `src/config.py` and retrain.
+- FLEURS is read speech. Spontaneous speech, slang and strong accents are harder; data such as Common Voice could help.
+- Clips shorter than 2 seconds are less reliable.
+- Detecting several languages in one recording (code-switching) is not supported.
 
-## קרדיטים
+## Credits
 
 - [FLEURS](https://huggingface.co/datasets/google/fleurs) – Google
 - [wav2vec2 XLS-R](https://huggingface.co/facebook/wav2vec2-xls-r-300m) – Meta AI
-- [VoxLingua107 ECAPA](https://huggingface.co/speechbrain/lang-id-voxlingua107-ecapa) – SpeechBrain
+- [VoxLingua107 ECAPA](https://huggingface.co/speechbrain/lang-id-voxlingua107-ecapa) – SpeechBrain (comparison only)
 - [Gradio](https://www.gradio.app/)
-
-</div>

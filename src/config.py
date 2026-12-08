@@ -31,4 +31,6 @@ VOXLINGUA_NAMES = {
     "Mandarin": ("zh", "Chinese"),
 }
 
-W_LID = 0.5   # weight of VoxLingua107 in the final answer (the rest is our fine-tuned model)
+# The answer always comes from OUR fine-tuned wav2vec2 model.
+# The pretrained VoxLingua107 model is only shown next to it as a comparison (set False to skip it).
+COMPARE_VOXLINGUA = True
